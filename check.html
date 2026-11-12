@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Green Roof — проверка запуска</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;background:#f6f8f3;color:#203322;margin:0;padding:28px 18px}main{max-width:560px;margin:auto}h1{font-size:26px}p{padding:12px;border:1px solid #cbd9c1;border-radius:12px;overflow-wrap:anywhere}a{display:block;background:#29452c;color:white;padding:14px;border-radius:12px;text-align:center;text-decoration:none}small{color:#516451}</style></head>
+<body><main><h1>Green Roof: проверка запуска</h1>
+<p>Страница загружена — D1.</p>
+<p id="script">JavaScript: ожидаем запуска.</p>
+<p id="bridge" aria-live="polite">Связь с VK: ожидаем подключения.</p>
+<small id="client"></small>
+<p>Сделайте снимок этого экрана — он поможет определить этап сбоя.</p>
+<a id="open" href="./index.html">Открыть мои смены</a>
+<noscript><p>JavaScript отключён — D0.</p></noscript>
+</main><script>
+(function(w,d){
+  var sent=false,tries=0,timer,requestId='green-roof-check-'+Date.now();
+  var status=d.getElementById('bridge');
+  d.getElementById('script').textContent='JavaScript работает — D2.';
+  // Keep signed launch params only in the same-origin navigation, never in UI or logs.
+  d.getElementById('open').href='./index.html'+w.location.search+w.location.hash;
+  d.getElementById('client').textContent=w.navigator.userAgent;
+  w.addEventListener('VKWebAppEvent',function(event){
+    var detail=event.detail;
+    if(!detail||!detail.data||detail.data.request_id!==requestId)return;
+    if(detail.type==='VKWebAppInitResult')status.textContent='VK подтвердил запуск — D4.';
+    if(detail.type==='VKWebAppInitFailed')status.textContent='VK отклонил сигнал запуска — D6.';
+  });
+  function connect(){
+    if(sent)return;
+    try{
+      var bridge=w.AndroidBridge;
+      if(bridge&&bridge.VKWebAppInit){
+        sent=true;status.textContent='Сигнал запуска отправлен в VK — D3.';
+        bridge.VKWebAppInit(JSON.stringify({request_id:requestId}));
+      }
+    }catch(ignore){sent=false;status.textContent='Ошибка отправки сигнала в VK — D6.';}
+  }
+  connect();
+  if(!sent)timer=w.setInterval(function(){
+    tries+=1;connect();
+    if(sent||tries>=80){w.clearInterval(timer);if(!sent)status.textContent='Связь Android с VK не обнаружена — D5. Если страница открыта в браузере, это ожидаемо.';}
+  },100);
+})(window,document);
+</script></body></html>
